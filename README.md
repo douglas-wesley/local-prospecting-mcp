@@ -1,61 +1,61 @@
 # Local Prospecting MCP + Make.com (Integromat)
 
-Sistema híbrido para prospecção automatizada de clientes locais usando **Google Places API (New)**, auditoria leve de presença digital (site próprio, Instagram, HTTPS, responsividade mobile e sinais de e-commerce), classificação automática de serviços terceirizáveis e exportação em JSON, Markdown e CSV (pronto para Google Sheets).
+Hybrid system for automated local client prospecting using **Google Places API (New)**, lightweight digital presence audit (own website, Instagram, HTTPS, mobile responsiveness and e-commerce signals), automatic classification of outsourceable services and export in JSON, Markdown and CSV (ready for Google Sheets).
 
-Funciona de **três formas**:
-1. **MCP Local (`stdio`)**: para agentes como Antigravity, Claude Desktop e Cursor.
-2. **MCP Remoto (`Streamable HTTP`)**: montado em `/mcp` para agentes e plataformas compatíveis.
-3. **API REST / Webhook para Make.com (Integromat)**: endpoints `POST /api/prospect` e `POST /api/prospect/csv`.
+It works in **three ways**:
+1. **Local MCP (`stdio`)**: for agents such as Antigravity, Claude Desktop and Cursor.
+2. **Remote MCP (Streamable HTTP)**: mounted on `/mcp` for agents and compatible platforms.
+3. **REST API / Webhook for Make.com (Integromat)**: endpoints `POST /api/prospect` and `POST /api/prospect/csv`.
 
 ---
 
-## Arquitetura
+## Architecture
 
 ```text
-Prompt / Webhook (nicho + localização)
+Prompt / Webhook (niche + location)
         │
         ▼
 Google Places API (New) — places:searchText
         │
         ▼
-Website & Social Analyzer (HTTP leve, até 100 KB)
-  ├── Sem site cadastrado        -> sem_site
-  ├── Apenas Instagram/Linktree  -> apenas_redes_sociais (+ extração de @instagram)
-  ├── Site offline / erro HTTP   -> site_offline_ou_quebrado
-  ├── Sem HTTPS                  -> sem_https
-  ├── Sem viewport mobile        -> site_basico_ou_desatualizado
-  └── Site completo              -> possui_site_ativo (+ detecção de e-commerce)
+Website & Social Analyzer (lightweight HTTP, up to 100 KB)
+  ├── No website registered        -> sem_site
+  ├── Only Instagram/Linktree      -> apenas_redes_sociais (+ @instagram extraction)
+  ├── Offline site / HTTP error    -> site_offline_ou_quebrado
+  ├── No HTTPS                     -> sem_https
+  ├── No mobile viewport           -> site_basico_ou_desatualizado
+  └── Complete site                -> possui_site_ativo (+ e-commerce detection)
         │
         ▼
-Classificador de Serviços & Score (0–100)
-  ├── Site Institucional / Landing Page de Captação
-  ├── E-commerce / Loja Virtual (varejo)
-  ├── Sistema de Agendamento Online (clínicas, salões, barbearias)
-  └── Cardápio Digital / Delivery Próprio (alimentação)
+Service Classifier & Score (0–100)
+  ├── Institutional Website / Lead Capture Landing Page
+  ├── E-commerce / Online Store (retail)
+  ├── Online Scheduling System (clinics, salons, barbershops)
+  └── Digital Menu / Own Delivery (food)
         │
         ▼
-Saída Estruturada (JSON + Tabela Markdown + CSV UTF-8-SIG)
+Structured Output (JSON + Markdown Table + CSV UTF-8-SIG)
 ```
 
 ---
 
-## 1. Pré-requisitos no Google Cloud
+## 1. Prerequisites on Google Cloud
 
-1. Acesse o [Google Cloud Console](https://console.cloud.google.com/).
-2. Selecione o projeto vinculado à sua chave atual.
-3. Em **APIs e Serviços > Biblioteca**, ative a **Places API (New)** *(atenção: é a versão "New", endpoint `places.googleapis.com/v1`)*.
-4. Confirme que o faturamento (Billing) está ativo no projeto e que a chave permite chamadas para a Places API (New).
+1. Access the [Google Cloud Console](https://console.cloud.google.com/).
+2. Select the project linked to your current key.
+3. In **APIs & Services > Library**, enable the **Places API (New)** *(note: it is the "New" version, endpoint `places.googleapis.com/v1`)*.
+4. Confirm that billing is active on the project and that the key allows calls to the Places API (New).
 
 ---
 
-## 2. Instalação e Configuração
+## 2. Installation and Configuration
 
 ```bash
-cd <caminho-do-repositorio>/local-prospecting-mcp
+cd <your-repo-path>/local-prospecting-mcp
 cp .env.example .env
 ```
 
-Edite o `.env` e informe sua chave:
+Edit the `.env` and enter your key:
 
 ```env
 GOOGLE_MAPS_API_KEY=AIza...sua_chave...
@@ -65,25 +65,25 @@ MAX_CONCURRENT_CHECKS=5
 EXPORTS_DIR=exports
 ```
 
-> **Dica de segurança:** Se for expor o servidor HTTP na internet (ex.: via ngrok, VPS ou Railway) para o Make.com acessar, defina um valor forte em `PROSPECTING_API_KEY`.
+> **Security tip:** If you expose the HTTP server on the internet (e.g. via ngrok, VPS or Railway) for Make.com access, set a strong value in `PROSPECTING_API_KEY`.
 
 ---
 
-## 3. Como Usar
+## 3. How to Use
 
-### Modo A: MCP Local (`stdio`) para Agentes de IA
+### Mode A: Local MCP (`stdio`) for AI Agents
 
 ```bash
 .venv/bin/python -m local_prospecting_mcp stdio
 ```
 
-Exemplo de configuração para Antigravity / Claude Desktop / Cursor (`mcp_config.json`):
+Example configuration for Antigravity / Claude Desktop / Cursor (`mcp_config.json`):
 
 ```json
 {
   "mcpServers": {
     "local-prospecting": {
-      "command": "<caminho-do-repositorio>/local-prospecting-mcp/.venv/bin/python",
+      "command": "<your-repo-path>/local-prospecting-mcp/.venv/bin/python",
       "args": ["-m", "local_prospecting_mcp", "stdio"],
       "env": {
         "GOOGLE_MAPS_API_KEY": "SUA_CHAVE_AQUI"
@@ -93,74 +93,74 @@ Exemplo de configuração para Antigravity / Claude Desktop / Cursor (`mcp_confi
 }
 ```
 
-#### Tools MCP disponíveis
+#### Available MCP Tools
 - `prospect_local_leads(niche, location, max_results=20, verify_websites=True, only_opportunities=False, export_csv=False)`
 - `analyze_business_website(url, niche="")`
 - `export_leads_csv(leads, filename_prefix="leads")`
 
-Exemplos de prompts para o agente:
-- *"Busque 20 barbearias em Campinas, SP, verifique quais não têm site ou só usam Instagram e gere a tabela com os serviços sugeridos."*
-- *"Prospecte clínicas odontológicas em Moema, São Paulo, filtrando apenas oportunidades com score >= 60 e exporte um CSV."*
+Example prompts for the agent:
+- *"Search for 20 barbershops in Campinas, SP, check which ones don't have a website or only use Instagram and generate the table with suggested services."*
+- *"Prospect dental clinics in Moema, São Paulo, filtering only opportunities with score >= 60 and export a CSV."*
 
 ---
 
-### Modo B: Servidor Híbrido HTTP (API Make.com + MCP Streamable HTTP)
+### Mode B: Hybrid HTTP Server (Make.com API + MCP Streamable HTTP)
 
 ```bash
 .venv/bin/python -m local_prospecting_mcp http --host 0.0.0.0 --port 8000
 ```
 
-Endpoints disponíveis:
-- `GET /health` — status do serviço e verificação se a chave do Google está configurada.
-- `POST /api/prospect` — retorna JSON completo com `leads`, `markdown_table`, `total_found` e `opportunities_count`.
-- `POST /api/prospect/csv` — retorna o arquivo `.csv` diretamente para download.
-- `ALL /mcp` — endpoint MCP Streamable HTTP.
+Available endpoints:
+- `GET /health` — service status and verification if the Google key is configured.
+- `POST /api/prospect` — returns full JSON with `leads`, `markdown_table`, `total_found` and `opportunities_count`.
+- `POST /api/prospect/csv` — returns the `.csv` file directly for download.
+- `ALL /mcp` — MCP Streamable HTTP endpoint.
 
-Se `PROSPECTING_API_KEY` estiver configurada no `.env`, envie no cabeçalho:
-- `X-API-Key: SUA_CHAVE` ou `Authorization: Bearer SUA_CHAVE`.
+If `PROSPECTING_API_KEY` is set in `.env`, send it in the header:
+- `X-API-Key: SUA_CHAVE` or `Authorization: Bearer SUA_CHAVE`.
 
 ---
 
-## 4. Integração no Make.com (Integromat) para Google Sheets
+## 4. Make.com (Integromat) Integration for Google Sheets
 
-Para automatizar o envio dos leads captados para uma planilha do Google Sheets:
+To automate sending captured leads to a Google Sheets spreadsheet:
 
-1. **Módulo 1 — HTTP > Make a request**
-   - **URL:** `https://SEU_DOMINIO_OU_NGROK/api/prospect`
+1. **Module 1 — HTTP > Make a request**
+   - **URL:** `https://YOUR_DOMAIN_OR_NGROK/api/prospect`
    - **Method:** `POST`
-   - **Headers:** `Content-Type: application/json` (e `X-API-Key`, se configurada)
+   - **Headers:** `Content-Type: application/json` (and `X-API-Key`, if configured)
    - **Body type:** `Raw` (`JSON (application/json)`)
    - **Request content:**
      ```json
      {
-       "niche": "clínica odontológica",
+       "niche": "dental clinic",
        "location": "Campinas, SP",
        "max_results": 20,
        "verify_websites": true,
        "only_opportunities": true
      }
      ```
-   - Marque **Parse response: Yes**.
+   - Check **Parse response: Yes**.
 
-2. **Módulo 2 — Flow Control > Iterator**
+2. **Module 2 — Flow Control > Iterator**
    - **Array:** `{{1.data.leads}}`
 
-3. **Módulo 3 — Google Sheets > Add a Row**
-   - Mapeie os campos retornados pelo Iterator:
-     - **Nome:** `{{2.name}}`
-     - **Telefone:** `{{2.phone}}`
-     - **Endereço:** `{{2.address}}`
-     - **Status Digital:** `{{2.presence_status}}`
-     - **Site:** `{{2.website_url}}`
+3. **Module 3 — Google Sheets > Add a Row**
+   - Map the fields returned by the Iterator:
+     - **Name:** `{{2.name}}`
+     - **Phone:** `{{2.phone}}`
+     - **Address:** `{{2.address}}`
+     - **Digital Status:** `{{2.presence_status}}`
+     - **Website:** `{{2.website_url}}`
      - **Instagram:** `{{2.instagram_url}}`
-     - **Serviços Sugeridos:** `{{join(2.recommended_services; ", ")}}`
+     - **Suggested Services:** `{{join(2.recommended_services; ", ")}}`
      - **Score:** `{{2.opportunity_score}}`
      - **Google Maps:** `{{2.google_maps_url}}`
-     - **Observações:** `{{2.notes}}`
+     - **Notes:** `{{2.notes}}`
 
 ---
 
-## 5. Testes Automatizados
+## 5. Automated Tests
 
 ```bash
 .venv/bin/pytest -v
